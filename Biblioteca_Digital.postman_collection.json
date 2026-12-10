@@ -1,0 +1,217 @@
+{
+  "info": {
+    "name": "Biblioteca Digital - API Gateway",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Catálogo GET (repetir para caché)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/libros/978-3-16-148410-0",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "libros",
+            "978-3-16-148410-0"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2 - Catálogo POST",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/libros",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "libros"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isbn\": \"978-0-06-112008-4\",\n  \"titulo\": \"Matar a un ruiseñor\",\n  \"autor\": \"Harper Lee\",\n  \"genero\": \"Novela\",\n  \"anioPublicacion\": 1960,\n  \"disponible\": true,\n  \"copiasTotales\": 4,\n  \"copiasDisponibles\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "3 - Catálogo health",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/catalogo/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "catalogo",
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4 - Préstamos GET (repetir para caché)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/prestamos/PRE-1001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "prestamos",
+            "PRE-1001"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5 - Préstamos POST",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/prestamos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "prestamos"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isbn\": \"978-3-16-148410-0\",\n  \"miembroId\": \"M001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "6 - Préstamos PUT devolver",
+      "request": {
+        "method": "PUT",
+        "url": {
+          "raw": "{{baseUrl}}/prestamos/PRE-1001/devolver",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "prestamos",
+            "PRE-1001",
+            "devolver"
+          ]
+        }
+      }
+    },
+    {
+      "name": "7 - Préstamos health",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/prestamos/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "prestamos",
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "8 - Miembros GET (repetir para caché)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/miembros/M001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "miembros",
+            "M001"
+          ]
+        }
+      }
+    },
+    {
+      "name": "9 - Miembros POST",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/miembros",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "miembros"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ana Perez\",\n  \"email\": \"ana@example.com\",\n  \"tipoMiembro\": \"ESTUDIANTE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "10 - Miembros health",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/miembros/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "miembros",
+            "health"
+          ]
+        }
+      }
+    }
+  ]
+}

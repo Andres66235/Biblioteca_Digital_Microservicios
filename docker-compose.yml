@@ -1,0 +1,49 @@
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  svc-catalogo:
+    build: ./svc-catalogo
+    ports:
+      - "8091:8091"
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  svc-prestamos:
+    build: ./svc-prestamos
+    ports:
+      - "8092:8092"
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  svc-miembros:
+    build: ./svc-miembros
+    ports:
+      - "8093:8093"
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  gateway:
+    image: nginx:stable-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - svc-catalogo
+      - svc-prestamos
+      - svc-miembros
