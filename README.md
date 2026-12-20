@@ -1,116 +1,108 @@
-# Sistema de Gestión de Biblioteca Digital (microservicios)
+# Sistema de Gestión de Biblioteca Digital – Semana 2
 
-Actividad de Microservicios: **Spring Boot + Java 21 + Maven + NGINX + Redis + Docker Compose**.
-Hay tres microservicios independientes. No existe comunicación entre ellos; solo comparten Redis para caché y pasan por NGINX como punto de entrada.
+Continuación del proyecto de la semana 1 (Spring Boot 3.5.8, Java 21, Maven,
+Spring Data Redis, Docker Compose, NGINX). Cada servicio conserva su proyecto
+independiente y modelo de datos. El Gateway incorpora los prefijos /api/
+solicitados, sin eliminar las rutas de la semana 1.
 
-## 1. Estructura del proyecto
+## 1. Arquitectura
 
 ```text
-Biblioteca_Digital_Microservicios/
-|-- docker-compose.yml          # inicia los 5 contenedores
-|-- nginx/nginx.conf            # rutas del API Gateway
-|-- svc-catalogo/              # servicio de libros, puerto 8091
-|   |-- pom.xml                 # dependencias Maven
-|   |-- Dockerfile              # crea su contenedor
-|   `-- src/main/               # código Java y configuración
-|-- svc-prestamos/             # servicio de préstamos, puerto 8092
-|-- svc-miembros/              # servicio de miembros, puerto 8093
-|-- pruebas.ps1                # pruebas desde Windows PowerShell
-`-- README.md                  # esta guía
+Cliente / Postman / PowerShell
+              |
+              v
+      NGINX Gateway :8080
+        |       |       |
+        v       v       v
+  Catalogo   Prestamos  Miembros
+    :8091      :8092     :8093
+     |          |          |
+     +----------+----------+
+                v
+         Redis :6379
 ```
 
-Dentro de cada servicio encontrarás:
-- `*Application.java`: inicia Spring Boot.
-- `*.java` (Libro / Prestamo / Miembro): campos del modelo de datos.
-- `*Controller.java`: endpoints, mapa en memoria ("base de datos" simulada), consultas y caché Redis.
-- `application.properties`: puerto del servicio y host de Redis.
-- `pom.xml`: dependencias Java, web y Redis.
-- `Dockerfile`: compila con Maven y ejecuta el servicio en Java.
+Cada servicio mantiene su propia base de datos simulada mediante un
+ConcurrentHashMap. El enunciado original permite este patrón de simulación:
+no requiere un motor SQL. Los servicios no se llaman entre sí.
 
-## 2. Requisitos para ejecutarlo
+### Estructura
 
-- Instala **Docker Desktop** y asegúrate de que diga *Engine running*.
-- Instala **Visual Studio Code** si quieres visualizar y explicar el código (extensión recomendada: Extension Pack for Java).
-- Para levantar el sistema con Docker **no necesitas instalar Maven ni Java en Windows**, porque están incluidos en el proceso de construcción dentro de Docker.
+- `svc-catalogo/`: Libro, CatalogoApplication y CatalogoController.
+- `svc-prestamos/`: Prestamo, PrestamosApplication y PrestamosController.
+- `svc-miembros/`: Miembro, MiembrosApplication y MiembrosController.
+- Cada servicio incluye `pom.xml`, `Dockerfile`, `application.properties`.
+- `docker-compose.yml`: despliega Redis, los tres servicios y NGINX.
+- `nginx/nginx.conf`: configura las rutas del API Gateway.
+- `pruebas.ps1`: prueba todos los endpoints, Redis e invalidación de caché.
+- `Biblioteca_Digital.postman_collection.json`: colección importable.
+- `GUIA_ENTREGA.md`: instrucciones para obtener las cinco evidencias.
 
-## 3. Encender el sistema
+## 2. Ejecutar en Windows (Docker Desktop + VS Code)
 
 1. Descomprime el ZIP.
-2. Abre la carpeta `Biblioteca_Digital_Microservicios` en VS Code.
-3. Abre **Terminal > Nueva terminal** y ejecuta:
+2. Abre en VS Code la carpeta que contiene `docker-compose.yml`.
+3. Abre Docker Desktop y espera que el motor esté activo.
+4. En la terminal de VS Code (PowerShell), ejecuta:
 
 ```powershell
+docker compose config
 docker compose up --build -d
-```
-
-El primer inicio descarga imágenes y compila los tres JAR; puede tardar varios minutos según el computador y la conexión. Verifica:
-
-```powershell
 docker compose ps
 ```
 
-Debes ver **5 servicios**: `gateway`, `redis`, `svc-catalogo`, `svc-prestamos`, `svc-miembros`.
+La compilación inicial descargará las imágenes y dependencias Maven;
+puede tardar varios minutos. Debe mostrar cinco servicios: redis, svc-catalogo,
+svc-prestamos, svc-miembros y gateway. Los servicios esperan la disponibilidad
+de Redis, y NGINX espera a que los tres servicios respondan al healthcheck.
 
-Si los servicios todavía no responden tras aparecer como levantados, comprueba los logs:
+Si alguno no responde:
 
 ```powershell
-docker compose logs -f svc-catalogo
+docker compose logs --tail 80 redis svc-catalogo svc-prestamos svc-miembros gateway
 ```
 
-Presiona **Ctrl+C** para salir del seguimiento de logs (los contenedores continúan ejecutándose).
+No hace falta instalar Java, Maven, NGINX o Redis en Windows: Docker los contiene.
+Redis no tiene interfaz web; se accede por redis-cli dentro del contenedor.
 
-## 4. Pruebas REST a través del API Gateway (puerto 8080)
+## 3. Especificación de endpoints
 
-Consulta cada URL **DOS VECES**, sin esperar más que el TTL:
+Base directa: http://localhost:8091, :8092 o :8093 según el servicio.
+Base Gateway: http://localhost:8080.
 
-| Servicio | URL (GET) | TTL |
+| Método | Servicio | Ruta directa | Ruta Gateway |
+|---|---|---|---|
+| GET | Catálogo | /libros/{isbn} | /api/catalogo/libros/{isbn} |
+| POST | Catálogo | /libros | /api/catalogo/libros |
+| GET | Catálogo | /catalogo/health | /api/catalogo/health |
+| POST | Préstamos | /prestamos | /api/prestamos |
+| GET | Préstamos | /prestamos/{id} | /api/prestamos/{id} |
+| PUT | Préstamos | /prestamos/{id}/devolver | /api/prestamos/{id}/devolver |
+| GET | Préstamos | /prestamos/health | /api/prestamos/health |
+| GET | Miembros | /miembros/{id} | /api/miembros/{id} |
+| POST | Miembros | /miembros | /api/miembros |
+| GET | Miembros | /miembros/health | /api/miembros/health |
+
+NGINX conserva las rutas internas correctas al retirar o sustituir el prefijo.
+También admite POST en /api/prestamos/ y /api/miembros/ (con barra final).
+Las rutas antiguas siguen disponibles por compatibilidad, pero las evidencias
+de semana 2 deben usar /api/.
+
+### Datos iniciales para consultas GET
+
+| Servicio | Identificador | TTL Redis |
 |---|---|---|
-| Catálogo | http://localhost:8080/libros/978-3-16-148410-0 | 60 segundos |
-| Préstamos | http://localhost:8080/prestamos/PRE-1001 | 60 segundos |
-| Miembros | http://localhost:8080/miembros/M001 | 120 segundos |
+| Catálogo | 978-3-16-148410-0 | 60 s |
+| Préstamos | PRE-1001 | 60 s |
+| Miembros | M001 | 120 s |
 
-La primera respuesta tiene `"fuente": "BASE DE DATOS"` y normalmente tarda algo más de 80 ms por el retardo simulado; la segunda tiene `"fuente": "CACHE Redis"` y suele ser mucho más rápida. El tiempo exacto depende del equipo y del entorno; NO se garantiza un valor exacto de 2 ms.
+### Ejemplos de JSON (para POST)
 
-Respuesta de ejemplo:
+Catálogo – http://localhost:8080/api/catalogo/libros
 
 ```json
 {
-  "fuente": "BASE DE DATOS",
-  "tiempoMs": 83.42,
-  "datos": {
-    "isbn": "978-3-16-148410-0",
-    "titulo": "Cien Años de Soledad",
-    "autor": "Gabriel García Márquez",
-    "genero": "Realismo mágico",
-    "anioPublicacion": 1967,
-    "disponible": true,
-    "copiasTotales": 5,
-    "copiasDisponibles": 3
-  }
-}
-```
-
-**Importante:** es solo un ejemplo de formato: `tiempoMs` se mide durante cada llamada y puede cambiar.
-
-Otros endpoints a través de NGINX:
-
-| Método | URL | Función |
-|---|---|---|
-| POST | `http://localhost:8080/libros` | Registrar libro |
-| GET | `http://localhost:8080/catalogo/health` | Salud de catálogo |
-| POST | `http://localhost:8080/prestamos` | Registrar préstamo |
-| PUT | `http://localhost:8080/prestamos/{id}/devolver` | Marcar DEVUELTO |
-| GET | `http://localhost:8080/prestamos/health` | Salud de préstamos |
-| POST | `http://localhost:8080/miembros` | Registrar miembro |
-| GET | `http://localhost:8080/miembros/health` | Salud de miembros |
-
-### Ejemplos de cuerpos JSON para Postman
-
-**POST /libros** (elegir ISBN que no exista):
-
-```json
-{
-  "isbn": "978-0-06-112008-4",
+  "isbn": "9780061120084",
   "titulo": "Matar a un ruiseñor",
   "autor": "Harper Lee",
   "genero": "Novela",
@@ -121,90 +113,107 @@ Otros endpoints a través de NGINX:
 }
 ```
 
-**POST /miembros** (id, fecha y préstamos activos son autogenerados):
+Miembros – http://localhost:8080/api/miembros
 
 ```json
 {
-  "nombre": "Ana Perez",
+  "nombre": "Ana Pérez",
   "email": "ana@example.com",
   "tipoMiembro": "ESTUDIANTE"
 }
 ```
 
-**POST /prestamos** (id, fechas y estado son autogenerados):
+Préstamos – http://localhost:8080/api/prestamos
 
 ```json
-{ "isbn": "978-3-16-148410-0", "miembroId": "M001" }
+{
+  "isbn": "978-3-16-148410-0",
+  "miembroId": "M001"
+}
 ```
 
-Para devolver un préstamo, utiliza el `id` devuelto por POST:
+POST devuelve HTTP 201 y el objeto creado. Los identificadores de miembros
+y préstamos se generan automáticamente, junto con las fechas. La devolución
+actualiza el estado y la fecha de devolución real; el plazo estimado es 14 días.
+Utiliza el id devuelto por POST en PUT /api/prestamos/{id}/devolver.
 
-```text
-PUT http://localhost:8080/prestamos/PRE-1001/devolver
-```
+Un dato inexistente devuelve HTTP 404; los datos inválidos, 400; un ISBN
+duplicado, 409. Se valida disponibilidad de catálogo en función del número de copias.
+El tipo de miembro debe ser ESTUDIANTE, DOCENTE o EXTERNO.
 
-## 5. Ejecutar todas las pruebas automáticamente
+## 4. Caché (cache-aside)
 
-En PowerShell, dentro de la carpeta del proyecto, ejecuta:
+1. Recibir GET con el id.
+2. Buscar clave Redis por prefijo e identificador.
+3. Si existe, recuperar JSON y responder `fuente: CACHE Redis`.
+4. Si no existe, buscar registro en mapa, simular latencia de 80 ms,
+   guardar JSON en Redis con TTL y responder `fuente: BASE DE DATOS`.
+5. Al crear o devolver, invalidar la clave correspondiente para evitar
+   información desactualizada.
+
+Los tiempos se calculan con System.nanoTime, no se escriben como cifras fijas.
+En un equipo típico el resultado de caché es de pocos milisegundos;
+80 ms y 2 ms son valores aproximados, no exigencias de exactitud.
+
+| Servicio | Clave de ejemplo | TTL |
+|---|---|---|
+| Catálogo | catalogo:libro:978-3-16-148410-0 | 60 s |
+| Préstamos | prestamos:prestamo:PRE-1001 | 60 s |
+| Miembros | miembros:miembro:M001 | 120 s |
+
+Al iniciar cada servicio se limpian solo sus claves para evitar recuperar
+registros que ya no existen en su mapa en memoria. La limpieza con KEYS es
+apropiada únicamente para este Redis de desarrollo, no para producción.
+Por diseño, al reiniciar un servicio se pierden sus registros nuevos y se
+recrean los datos iniciales. No se incorporó comunicación entre servicios,
+por lo que los préstamos no alteran las copias ni préstamos activos de otros servicios.
+
+## 5. Pruebas automáticas y evidencias
+
+Primero verifica que los cinco contenedores estén corriendo, después:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\pruebas.ps1
+powershell -ExecutionPolicy Bypass -File .\pruebas.ps1 -Etapa Todo -Pausas
 ```
 
-Demostrará las tres parejas de consultas BD/caché, creación de entidades, devolución de un préstamo e inspección de los tres endpoints `health`.
+El script:
+- muestra docker compose ps;
+- prueba los 10 endpoints en puertos directos y en Gateway;
+- fuerza un miss eliminando solamente la clave de prueba y consulta dos veces;
+- valida las fuentes, HTTP 200/201, datos creados y devolución;
+- verifica que PUT invalida la caché y que el GET siguiente recupera el estado correcto;
+- genera de nuevo las tres claves y ejecuta KEYS * y TTL;
+- crea un registro de pruebas en `evidencias/` con fecha y hora.
 
-### Validación del TTL de Redis (opcional)
+Con `-Pausas` podrás hacer capturas de cada grupo. Para repetir una parte, usa
+`-Etapa Directo`, `-Etapa Gateway`, `-Etapa Redis` o `-Etapa Estado`.
+El script solo imprime éxito al final si todas las verificaciones ejecutadas pasan.
+Consulta GUIA_ENTREGA.md para obtener las capturas en el orden de la rúbrica.
 
-```powershell
-docker compose exec redis redis-cli TTL catalogo:libro:978-3-16-148410-0
-docker compose exec redis redis-cli TTL prestamos:prestamo:PRE-1001
-docker compose exec redis redis-cli TTL miembros:miembro:M001
-```
+## 6. Repositorio y entrega
 
-Tras una consulta de primera vez, los valores empiezan cerca de **60, 60 y 120 segundos**, respectivamente. Si ya expiraron, Redis devuelve `-2` (clave inexistente).
-
-## 6. ¿Qué significa "BASE DE DATOS" en este ejercicio?
-
-Este proyecto reproduce el patrón de la clase con un **almacén en memoria** (`ConcurrentHashMap`) en cada microservicio, simulando una base de datos y una lectura que toma alrededor de 80 ms. **No instala una base de datos PostgreSQL, MySQL ni similar**: el enunciado pone «base de datos» entre comillas y no especifica motor, esquema ni repositorio persistente.
-
-- Primer GET: buscar en Redis. Si no existe la clave, buscar en el mapa en memoria, simular 80 ms, guardar JSON en Redis con TTL y responder `BASE DE DATOS`.
-- Segundo GET: recuperar JSON de Redis y responder `CACHE Redis`.
-- Al crear o devolver un registro, se elimina la clave correspondiente para no dejar información desactualizada.
-- Al reiniciar el servicio se pierden registros añadidos en memoria. Hay un ejemplo inicial de cada entidad para que puedas mostrar la caché inmediatamente.
-
-Cada servicio maneja **solo su propia información**: crear un préstamo NO disminuye las copias del catálogo ni aumenta `prestamosActivos` del miembro, porque el enunciado prohíbe comunicación entre servicios para esta actividad. Esto puede implementarse después cuando se estudie comunicación entre microservicios.
-
-## 7. Capturas solicitadas por la docente
-
-1. **Docker Compose**: captura del terminal con `docker compose ps`, donde aparecen los cinco servicios levantados.
-2. **BASE DE DATOS**: primera solicitud GET de alguno de los servicios con `"fuente": "BASE DE DATOS"`.
-3. **CACHE Redis de los 3 servicios**: segunda solicitud GET de `libros`, `prestamos` y `miembros`, cada una con `"fuente": "CACHE Redis"`.
-4. **API Gateway**: capturas de solicitudes usando `http://localhost:8080/...` y de los endpoints `health`; puede ser Postman o PowerShell.
-5. **Repositorio**: sube la carpeta completa a un repositorio de GitHub o GitLab. Comparte la URL (no basta con subir el ZIP).
-
-Comandos para GitHub (después de crear tu repositorio vacío):
+Conserva el repositorio de semana 1. Copia los archivos actualizados desde
+esta carpeta a tu copia local existente sin borrar .git. Desde el repositorio:
 
 ```powershell
-git init
+git status
 git add .
-git commit -m "Actividad Biblioteca Digital - microservicios"
-git branch -M main
-git remote add origin https://github.com/TU-USUARIO/TU-REPOSITORIO.git
-git push -u origin main
+git commit -m "Semana 2: integracion completa de biblioteca digital"
+git push
 ```
 
-Cambia la URL ficticia por la URL REAL de tu repositorio.
+Confirma en GitHub/GitLab que se encuentran los tres proyectos, Dockerfiles,
+docker-compose.yml y nginx/nginx.conf. Entrega la URL real del repositorio.
+El ZIP no sustituye ese enlace ni las capturas de ejecución.
 
-Para detener los servicios:
+Para detener todo:
 
 ```powershell
 docker compose down
 ```
 
-## 8. Explicación corta para la defensa
+## 7. Nota de verificación
 
-**NGINX** es la puerta de entrada en el puerto 8080 y distribuye solicitudes a los servicios 8091, 8092 y 8093. **Spring Boot** implementa los endpoints REST y los modelos Libro, Préstamo y Miembro. **Redis** almacena temporalmente respuestas de consultas repetidas para evitar consultar nuevamente el mapa en memoria. **Docker Compose** levanta cinco contenedores con una única instrucción. Los tres microservicios NO se llaman entre sí, pero usan el mismo Redis con prefijos de claves distintos.
-
-## 9. Nota de ejecución
-
-El código está preparado para Docker, pero antes de entregar las capturas debes ejecutarlo en tu computador y comprobar que los cinco contenedores están activos. Si el puerto 8080 u otro está ocupado, debes liberar ese puerto o modificar la publicación del puerto en `docker-compose.yml`.
+Se revisaron los archivos y las rutas contra el enunciado original. No se
+ejecutaron los contenedores en el entorno de edición porque no dispone de Docker.
+Los resultados y capturas deben obtenerse ejecutando el proyecto en Docker Desktop.

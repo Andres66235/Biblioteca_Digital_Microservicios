@@ -1,6 +1,7 @@
 package com.biblioteca.miembros;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.annotation.PostConstruct;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,16 @@ public class MiembrosController {
             "ESTUDIANTE", LocalDate.now().format(FECHA), 0));
     }
 
+    // La base de datos simulada se reinicia junto con el servicio.
+    // Borra solamente las claves propias de esta practica (Redis de desarrollo).
+    @PostConstruct
+    public void limpiarCacheAnterior() {
+        Set<String> claves = redis.keys("miembros:miembro:*");
+        if (claves != null && !claves.isEmpty()) {
+            redis.delete(claves);
+        }
+    }
+
     @GetMapping("/miembros/{id}")
     public Map<String, Object> obtener(@PathVariable String id)
             throws JsonProcessingException, InterruptedException {
@@ -58,7 +69,7 @@ public class MiembrosController {
         String nombre = datos.get("nombre");
         String email = datos.get("email");
         String tipo = datos.get("tipoMiembro");
-        if (nombre == null || nombre.isBlank() || email == null || email.isBlank()
+        if (nombre == null || nombre.isBlank() || email == null || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
                 || tipo == null || !Set.of("ESTUDIANTE", "DOCENTE", "EXTERNO").contains(tipo)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nombre, email y tipoMiembro válidos son obligatorios");
         }

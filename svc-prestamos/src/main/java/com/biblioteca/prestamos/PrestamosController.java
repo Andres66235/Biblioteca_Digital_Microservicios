@@ -1,6 +1,7 @@
 package com.biblioteca.prestamos;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.annotation.PostConstruct;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -33,6 +35,16 @@ public class PrestamosController {
             hoy.format(FECHA), hoy.plusDays(14).format(FECHA), null, "ACTIVO"));
     }
 
+    // La base de datos simulada se reinicia junto con el servicio.
+    // Borra solamente las claves propias de esta practica (Redis de desarrollo).
+    @PostConstruct
+    public void limpiarCacheAnterior() {
+        Set<String> claves = redis.keys("prestamos:prestamo:*");
+        if (claves != null && !claves.isEmpty()) {
+            redis.delete(claves);
+        }
+    }
+
     @PostMapping("/prestamos")
     public ResponseEntity<Prestamo> crear(@RequestBody Map<String, String> datos) {
         String isbn = datos.get("isbn");
@@ -51,7 +63,7 @@ public class PrestamosController {
     }
 
     @GetMapping("/prestamos/{id}")
-    public Map<String, Object> obtener(@PathVariable String id)
+    public synchronized Map<String, Object> obtener(@PathVariable String id)
             throws JsonProcessingException, InterruptedException {
         long inicio = System.nanoTime();
         String clave = "prestamos:prestamo:" + id;
@@ -64,12 +76,20 @@ public class PrestamosController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Préstamo no encontrado");
         }
         Thread.sleep(80);
+        // El estado ATRASADO se calcula cuando vence el plazo de un prestamo activo.
+        if ("ACTIVO".equals(prestamo.estado())
+                && LocalDate.parse(prestamo.fechaDevolucionEstimada(), FECHA).isBefore(LocalDate.now())) {
+            prestamo = new Prestamo(prestamo.id(), prestamo.isbn(), prestamo.miembroId(),
+                prestamo.fechaPrestamo(), prestamo.fechaDevolucionEstimada(),
+                null, "ATRASADO");
+            baseDatos.put(id, prestamo);
+        }
         redis.opsForValue().set(clave, json.writeValueAsString(prestamo), Duration.ofSeconds(60));
         return resultado("BASE DE DATOS", inicio, prestamo);
     }
 
     @PutMapping("/prestamos/{id}/devolver")
-    public Prestamo devolver(@PathVariable String id) {
+    public synchronized Prestamo devolver(@PathVariable String id) {
         Prestamo anterior = baseDatos.get(id);
         if (anterior == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Préstamo no encontrado");

@@ -1,217 +1,887 @@
 {
   "info": {
-    "name": "Biblioteca Digital - API Gateway",
+    "name": "Biblioteca Digital - Semana 2",
+    "description": "Primero ejecutar Directo y luego API Gateway. Para comprobar BASE DE DATOS -> CACHE Redis de forma repetible, ejecutar pruebas.ps1 (borra solo las claves de prueba).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
-      "key": "baseUrl",
-      "value": "http://localhost:8080"
+      "key": "libroNuevo",
+      "value": ""
+    },
+    {
+      "key": "miembroNuevo",
+      "value": ""
+    },
+    {
+      "key": "prestamoNuevo",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "1 - Catálogo GET (repetir para caché)",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "{{baseUrl}}/libros/978-3-16-148410-0",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "libros",
-            "978-3-16-148410-0"
-          ]
-        }
-      }
-    },
-    {
-      "name": "2 - Catálogo POST",
-      "request": {
-        "method": "POST",
-        "url": {
-          "raw": "{{baseUrl}}/libros",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "libros"
+      "name": "1. Directo (8091/8092/8093)",
+      "item": [
+        {
+          "name": "Catalogo - health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8091/catalogo/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Servicio correcto\", () => pm.expect(pm.response.json().servicio).to.eql(\"svc-catalogo\"));"
+                ]
+              }
+            }
           ]
         },
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"isbn\": \"978-0-06-112008-4\",\n  \"titulo\": \"Matar a un ruiseñor\",\n  \"autor\": \"Harper Lee\",\n  \"genero\": \"Novela\",\n  \"anioPublicacion\": 1960,\n  \"disponible\": true,\n  \"copiasTotales\": 4,\n  \"copiasDisponibles\": 4\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        {
+          "name": "Catalogo - GET 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8091/libros/978-3-16-148410-0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
             }
-          }
-        }
-      }
-    },
-    {
-      "name": "3 - Catálogo health",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "{{baseUrl}}/catalogo/health",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "catalogo",
-            "health"
-          ]
-        }
-      }
-    },
-    {
-      "name": "4 - Préstamos GET (repetir para caché)",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "{{baseUrl}}/prestamos/PRE-1001",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "prestamos",
-            "PRE-1001"
-          ]
-        }
-      }
-    },
-    {
-      "name": "5 - Préstamos POST",
-      "request": {
-        "method": "POST",
-        "url": {
-          "raw": "{{baseUrl}}/prestamos",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "prestamos"
           ]
         },
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"isbn\": \"978-3-16-148410-0\",\n  \"miembroId\": \"M001\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        {
+          "name": "Catalogo - GET 2 (cache)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8091/libros/978-3-16-148410-0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CACHE Redis\", () => pm.expect(pm.response.json().fuente).to.eql(\"CACHE Redis\"));"
+                ]
+              }
             }
-          }
-        }
-      }
-    },
-    {
-      "name": "6 - Préstamos PUT devolver",
-      "request": {
-        "method": "PUT",
-        "url": {
-          "raw": "{{baseUrl}}/prestamos/PRE-1001/devolver",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "prestamos",
-            "PRE-1001",
-            "devolver"
-          ]
-        }
-      }
-    },
-    {
-      "name": "7 - Préstamos health",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "{{baseUrl}}/prestamos/health",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "prestamos",
-            "health"
-          ]
-        }
-      }
-    },
-    {
-      "name": "8 - Miembros GET (repetir para caché)",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "{{baseUrl}}/miembros/M001",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "miembros",
-            "M001"
-          ]
-        }
-      }
-    },
-    {
-      "name": "9 - Miembros POST",
-      "request": {
-        "method": "POST",
-        "url": {
-          "raw": "{{baseUrl}}/miembros",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "miembros"
           ]
         },
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Ana Perez\",\n  \"email\": \"ana@example.com\",\n  \"tipoMiembro\": \"ESTUDIANTE\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        {
+          "name": "Prestamos - health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8092/prestamos/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Servicio correcto\", () => pm.expect(pm.response.json().servicio).to.eql(\"svc-prestamos\"));"
+                ]
+              }
             }
-          }
-        }
-      }
-    },
-    {
-      "name": "10 - Miembros health",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "{{baseUrl}}/miembros/health",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "miembros",
-            "health"
+          ]
+        },
+        {
+          "name": "Prestamos - GET 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8092/prestamos/PRE-1001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prestamos - GET 2 (cache)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8092/prestamos/PRE-1001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CACHE Redis\", () => pm.expect(pm.response.json().fuente).to.eql(\"CACHE Redis\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Miembros - health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8093/miembros/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Servicio correcto\", () => pm.expect(pm.response.json().servicio).to.eql(\"svc-miembros\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Miembros - GET 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8093/miembros/M001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Miembros - GET 2 (cache)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8093/miembros/M001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CACHE Redis\", () => pm.expect(pm.response.json().fuente).to.eql(\"CACHE Redis\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar libro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8091/libros",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{libroNuevo}}\",\n  \"titulo\": \"Libro de ensayo\",\n  \"autor\": \"Autor de ensayo\",\n  \"genero\": \"Novela\",\n  \"anioPublicacion\": 2026,\n  \"disponible\": true,\n  \"copiasTotales\": 5,\n  \"copiasDisponibles\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = \"978\" + String(Math.floor(100000000 + Math.random()*900000000));",
+                  "const sum = [...base].reduce((n,d,i)=>n+Number(d)*(i%2?3:1),0);",
+                  "pm.collectionVariables.set(\"libroNuevo\", base+String((10-sum%10)%10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar libro nuevo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8091/libros/{{libroNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar miembro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8093/miembros",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario de prueba\",\n  \"email\": \"prueba@example.com\",\n  \"tipoMiembro\": \"ESTUDIANTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"miembroNuevo\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar miembro nuevo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8093/miembros/{{miembroNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar prestamo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8092/prestamos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{libroNuevo}}\",\n  \"miembroId\": \"{{miembroNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"prestamoNuevo\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar prestamo nuevo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8092/prestamos/{{prestamoNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar prestamo en cache",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8092/prestamos/{{prestamoNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cache\", () => pm.expect(pm.response.json().fuente).to.eql(\"CACHE Redis\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Devolver prestamo",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:8092/prestamos/{{prestamoNuevo}}/devolver"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"DEVUELTO\", () => pm.expect(pm.response.json().estado).to.eql(\"DEVUELTO\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar tras devolucion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8092/prestamos/{{prestamoNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cache invalidada\", () => pm.expect(pm.response.json().fuente).to.eql(\"BASE DE DATOS\"));",
+                  "pm.test(\"Estado actualizado\", () => pm.expect(pm.response.json().datos.estado).to.eql(\"DEVUELTO\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar devolucion en cache",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8092/prestamos/{{prestamoNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cache actualizada\", () => {const r=pm.response.json();pm.expect(r.fuente).to.eql(\"CACHE Redis\");pm.expect(r.datos.estado).to.eql(\"DEVUELTO\");});"
+                ]
+              }
+            }
           ]
         }
-      }
+      ]
+    },
+    {
+      "name": "2. API Gateway (8080)",
+      "item": [
+        {
+          "name": "Catalogo - health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/catalogo/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Servicio correcto\", () => pm.expect(pm.response.json().servicio).to.eql(\"svc-catalogo\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catalogo - GET 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/catalogo/libros/978-3-16-148410-0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catalogo - GET 2 (cache)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/catalogo/libros/978-3-16-148410-0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CACHE Redis\", () => pm.expect(pm.response.json().fuente).to.eql(\"CACHE Redis\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prestamos - health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/prestamos/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Servicio correcto\", () => pm.expect(pm.response.json().servicio).to.eql(\"svc-prestamos\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prestamos - GET 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/prestamos/PRE-1001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prestamos - GET 2 (cache)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/prestamos/PRE-1001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CACHE Redis\", () => pm.expect(pm.response.json().fuente).to.eql(\"CACHE Redis\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Miembros - health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/miembros/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Servicio correcto\", () => pm.expect(pm.response.json().servicio).to.eql(\"svc-miembros\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Miembros - GET 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/miembros/M001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Miembros - GET 2 (cache)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/miembros/M001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CACHE Redis\", () => pm.expect(pm.response.json().fuente).to.eql(\"CACHE Redis\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar libro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8080/api/catalogo/libros",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{libroNuevo}}\",\n  \"titulo\": \"Libro de ensayo\",\n  \"autor\": \"Autor de ensayo\",\n  \"genero\": \"Novela\",\n  \"anioPublicacion\": 2026,\n  \"disponible\": true,\n  \"copiasTotales\": 5,\n  \"copiasDisponibles\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = \"978\" + String(Math.floor(100000000 + Math.random()*900000000));",
+                  "const sum = [...base].reduce((n,d,i)=>n+Number(d)*(i%2?3:1),0);",
+                  "pm.collectionVariables.set(\"libroNuevo\", base+String((10-sum%10)%10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar libro nuevo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/catalogo/libros/{{libroNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar miembro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8080/api/miembros",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario de prueba\",\n  \"email\": \"prueba@example.com\",\n  \"tipoMiembro\": \"ESTUDIANTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"miembroNuevo\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar miembro nuevo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/miembros/{{miembroNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar prestamo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8080/api/prestamos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{libroNuevo}}\",\n  \"miembroId\": \"{{miembroNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"prestamoNuevo\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar prestamo nuevo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/prestamos/{{prestamoNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar prestamo en cache",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/prestamos/{{prestamoNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cache\", () => pm.expect(pm.response.json().fuente).to.eql(\"CACHE Redis\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Devolver prestamo",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:8080/api/prestamos/{{prestamoNuevo}}/devolver"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"DEVUELTO\", () => pm.expect(pm.response.json().estado).to.eql(\"DEVUELTO\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar tras devolucion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/prestamos/{{prestamoNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cache invalidada\", () => pm.expect(pm.response.json().fuente).to.eql(\"BASE DE DATOS\"));",
+                  "pm.test(\"Estado actualizado\", () => pm.expect(pm.response.json().datos.estado).to.eql(\"DEVUELTO\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar devolucion en cache",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/prestamos/{{prestamoNuevo}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cache actualizada\", () => {const r=pm.response.json();pm.expect(r.fuente).to.eql(\"CACHE Redis\");pm.expect(r.datos.estado).to.eql(\"DEVUELTO\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

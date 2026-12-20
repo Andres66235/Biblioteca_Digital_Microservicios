@@ -1,6 +1,9 @@
 services:
   redis:
     image: redis:7-alpine
+    # Redis se comparte en la red interna. No necesita publicarse en Windows.
+    expose:
+      - "6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -13,9 +16,16 @@ services:
       - "8091:8091"
     environment:
       SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
     depends_on:
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8091 || exit 1; printf 'GET /catalogo/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
 
   svc-prestamos:
     build: ./svc-prestamos
@@ -23,9 +33,16 @@ services:
       - "8092:8092"
     environment:
       SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
     depends_on:
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8092 || exit 1; printf 'GET /prestamos/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
 
   svc-miembros:
     build: ./svc-miembros
@@ -33,9 +50,16 @@ services:
       - "8093:8093"
     environment:
       SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
     depends_on:
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8093 || exit 1; printf 'GET /miembros/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
 
   gateway:
     image: nginx:stable-alpine
@@ -44,6 +68,14 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - svc-catalogo
-      - svc-prestamos
-      - svc-miembros
+      svc-catalogo:
+        condition: service_healthy
+      svc-prestamos:
+        condition: service_healthy
+      svc-miembros:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/catalogo/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

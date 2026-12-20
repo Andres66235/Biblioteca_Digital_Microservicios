@@ -1,6 +1,7 @@
 package com.biblioteca.catalogo;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.annotation.PostConstruct;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
@@ -25,6 +27,16 @@ public class CatalogoController {
         baseDatos.put("978-3-16-148410-0", new Libro(
             "978-3-16-148410-0", "Cien Años de Soledad", "Gabriel García Márquez",
             "Realismo mágico", 1967, true, 5, 3));
+    }
+
+    // La base de datos simulada se reinicia junto con el servicio.
+    // Borra solamente las claves propias de esta practica (Redis de desarrollo).
+    @PostConstruct
+    public void limpiarCacheAnterior() {
+        Set<String> claves = redis.keys("catalogo:libro:*");
+        if (claves != null && !claves.isEmpty()) {
+            redis.delete(claves);
+        }
     }
 
     // Primera petición: base de datos (retardo simulado ~80 ms).
@@ -53,9 +65,14 @@ public class CatalogoController {
     public ResponseEntity<Libro> crear(@RequestBody Libro libro) {
         if (libro.isbn() == null || libro.isbn().isBlank()
                 || libro.titulo() == null || libro.titulo().isBlank()
+                || libro.autor() == null || libro.autor().isBlank()
+                || libro.genero() == null || libro.genero().isBlank()
+                || libro.anioPublicacion() == null || libro.anioPublicacion() <= 0
+                || libro.disponible() == null
                 || libro.copiasTotales() == null || libro.copiasTotales() < 0
                 || libro.copiasDisponibles() == null || libro.copiasDisponibles() < 0
-                || libro.copiasDisponibles() > libro.copiasTotales()) {
+                || libro.copiasDisponibles() > libro.copiasTotales()
+                || libro.disponible() != (libro.copiasDisponibles() > 0)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Datos del libro incompletos o inválidos");
         }
         if (baseDatos.putIfAbsent(libro.isbn(), libro) != null) {
